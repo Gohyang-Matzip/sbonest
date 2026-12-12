@@ -75,8 +75,16 @@ def read_pseudo2d(pdata):
     dtype = {0: np.int32, 2: np.float64}.get(int(procs["DTYPP"]))
     if dtype is None:
         raise ValueError("Unsupported DTYPP; expected 0 (int32) or 2 (float64)")
-    order = ">" if int(procs["BYTORDP"]) == 1 else "<"
-    raw = np.fromfile(pdata / "2rr", dtype=np.dtype(dtype).newbyteorder(order))
+    if procs["BYTORDP"] not in (0, 1):
+        raise ValueError("Unsupported BYTORDP; expected 0 (little endian) or 1 (big endian)")
+    order = ">" if procs["BYTORDP"] == 1 else "<"
+    storage = np.dtype(dtype).newbyteorder(order)
+    path = pdata / "2rr"
+    expected_bytes = si1 * si2 * storage.itemsize
+    actual_bytes = path.stat().st_size
+    if actual_bytes != expected_bytes:
+        raise ValueError(f"2rr holds {actual_bytes} bytes; expected {expected_bytes}")
+    raw = np.fromfile(path, dtype=storage)
     if raw.size != si1 * si2:
         raise ValueError(f"2rr holds {raw.size} values; expected {si1 * si2}")
     # Submatrix storage: blocks of xdim1 rows x xdim2 points, row-major over blocks.
@@ -84,6 +92,12 @@ def read_pseudo2d(pdata):
     data = blocks.transpose(0, 2, 1, 3).reshape(si1, si2).astype(float)
     data *= 2.0 ** int(procs["NC_proc"])
     sf, sw, offset = float(procs["SF"]), float(procs["SW_p"]), float(procs["OFFSET"])
+    if not np.isfinite(sf) or sf <= 0:
+        raise ValueError("SF must be finite and positive")
+    if not np.isfinite(sw) or sw <= 0:
+        raise ValueError("SW_p must be finite and positive")
+    if not np.isfinite(offset):
+        raise ValueError("OFFSET must be finite")
     ppm = offset - np.arange(si2) * (sw / sf) / si2
     return data, {"ppm": ppm, "sf_mhz": sf, "sw_hz": sw, "offset_ppm": offset, "rows": si1, "points": si2}
 
