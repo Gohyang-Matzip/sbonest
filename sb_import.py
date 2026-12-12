@@ -75,7 +75,9 @@ def read_pseudo2d(pdata):
     dtype = {0: np.int32, 2: np.float64}.get(int(procs["DTYPP"]))
     if dtype is None:
         raise ValueError("Unsupported DTYPP; expected 0 (int32) or 2 (float64)")
-    order = ">" if int(procs["BYTORDP"]) == 1 else "<"
+    if procs["BYTORDP"] not in (0, 1):
+        raise ValueError("Unsupported BYTORDP; expected 0 (little endian) or 1 (big endian)")
+    order = ">" if procs["BYTORDP"] == 1 else "<"
     raw = np.fromfile(pdata / "2rr", dtype=np.dtype(dtype).newbyteorder(order))
     if raw.size != si1 * si2:
         raise ValueError(f"2rr holds {raw.size} values; expected {si1 * si2}")

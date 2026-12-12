@@ -54,6 +54,19 @@ def write_bruker(folder, *, byte_order=0, dtype_code=0, seed=1):
     return folder, ppm, offsets_n, profile_a, profile_g, rows
 
 
+def check_invalid_parameters():
+    with tempfile.TemporaryDirectory() as folder:
+        pdata, *_ = write_bruker(Path(folder), byte_order=1)
+        procs = pdata / 'procs'
+        original = procs.read_text()
+        for key, value in [('BYTORDP', 2), ('BYTORDP', 0.5)]:
+            lines = [f'##${key}= {value}' if line.startswith(f'##${key}=') else line
+                     for line in original.splitlines()]
+            procs.write_text('\n'.join(lines) + '\n')
+            with np.testing.assert_raises_regex(ValueError, key):
+                read_pseudo2d(pdata)
+
+
 def check_reader_and_parameters():
     folder = Path(tempfile.mkdtemp(prefix='sbonest-bruker-'))
     for byte_order, dtype_code in ((0, 0), (1, 0), (0, 2)):
@@ -224,6 +237,7 @@ def check_sum_mode_edge_peak():
 
 if __name__ == '__main__':
     check_reader_and_parameters()
+    check_invalid_parameters()
     check_convert_and_reload()
     check_cli()
     check_fqlist_peaks_and_qa()
