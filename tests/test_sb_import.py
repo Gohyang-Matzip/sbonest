@@ -59,7 +59,10 @@ def check_invalid_parameters():
         pdata, *_ = write_bruker(Path(folder), byte_order=1)
         procs = pdata / 'procs'
         original = procs.read_text()
-        for key, value in [('BYTORDP', 2), ('BYTORDP', 0.5)]:
+        for key, value in [('BYTORDP', 2), ('BYTORDP', 0.5),
+                           ('SF', 0), ('SF', -1), ('SF', 'nan'),
+                           ('SW_p', 0), ('SW_p', -1), ('SW_p', 'inf'),
+                           ('OFFSET', 'nan'), ('OFFSET', '-inf')]:
             lines = [f'##${key}= {value}' if line.startswith(f'##${key}=') else line
                      for line in original.splitlines()]
             procs.write_text('\n'.join(lines) + '\n')

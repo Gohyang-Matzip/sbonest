@@ -92,6 +92,12 @@ def read_pseudo2d(pdata):
     data = blocks.transpose(0, 2, 1, 3).reshape(si1, si2).astype(float)
     data *= 2.0 ** int(procs["NC_proc"])
     sf, sw, offset = float(procs["SF"]), float(procs["SW_p"]), float(procs["OFFSET"])
+    if not np.isfinite(sf) or sf <= 0:
+        raise ValueError("SF must be finite and positive")
+    if not np.isfinite(sw) or sw <= 0:
+        raise ValueError("SW_p must be finite and positive")
+    if not np.isfinite(offset):
+        raise ValueError("OFFSET must be finite")
     ppm = offset - np.arange(si2) * (sw / sf) / si2
     return data, {"ppm": ppm, "sf_mhz": sf, "sw_hz": sw, "offset_ppm": offset, "rows": si1, "points": si2}
 
