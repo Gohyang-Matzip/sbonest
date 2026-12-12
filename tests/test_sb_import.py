@@ -65,9 +65,11 @@ def check_invalid_parameters():
                            ('OFFSET', 'nan'), ('OFFSET', '-inf')]:
             lines = [f'##${key}= {value}' if line.startswith(f'##${key}=') else line
                      for line in original.splitlines()]
-            procs.write_text('\n'.join(lines) + '\n')
+            text = '\n'.join(lines) + '\n'
+            written = procs.write_text(text)
+            assert written == len(text)
             with np.testing.assert_raises_regex(ValueError, key):
-                read_pseudo2d(pdata)
+                _ = read_pseudo2d(pdata)
 
 
 def check_invalid_file_size():
@@ -77,9 +79,10 @@ def check_invalid_file_size():
             path = pdata / '2rr'
             data = path.read_bytes()
             for malformed in (data[:-1], data + b'x'):
-                path.write_bytes(malformed)
+                written = path.write_bytes(malformed)
+                assert written == len(malformed)
                 with np.testing.assert_raises_regex(ValueError, '2rr'):
-                    read_pseudo2d(pdata)
+                    _ = read_pseudo2d(pdata)
 
 
 def check_reader_and_parameters():
