@@ -78,7 +78,13 @@ def read_pseudo2d(pdata):
     if procs["BYTORDP"] not in (0, 1):
         raise ValueError("Unsupported BYTORDP; expected 0 (little endian) or 1 (big endian)")
     order = ">" if procs["BYTORDP"] == 1 else "<"
-    raw = np.fromfile(pdata / "2rr", dtype=np.dtype(dtype).newbyteorder(order))
+    storage = np.dtype(dtype).newbyteorder(order)
+    path = pdata / "2rr"
+    expected_bytes = si1 * si2 * storage.itemsize
+    actual_bytes = path.stat().st_size
+    if actual_bytes != expected_bytes:
+        raise ValueError(f"2rr holds {actual_bytes} bytes; expected {expected_bytes}")
+    raw = np.fromfile(path, dtype=storage)
     if raw.size != si1 * si2:
         raise ValueError(f"2rr holds {raw.size} values; expected {si1 * si2}")
     # Submatrix storage: blocks of xdim1 rows x xdim2 points, row-major over blocks.

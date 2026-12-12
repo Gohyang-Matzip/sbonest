@@ -67,6 +67,18 @@ def check_invalid_parameters():
                 read_pseudo2d(pdata)
 
 
+def check_invalid_file_size():
+    with tempfile.TemporaryDirectory() as folder:
+        for dtype_code in (0, 2):
+            pdata, *_ = write_bruker(Path(folder), dtype_code=dtype_code)
+            path = pdata / '2rr'
+            data = path.read_bytes()
+            for malformed in (data[:-1], data + b'x'):
+                path.write_bytes(malformed)
+                with np.testing.assert_raises_regex(ValueError, '2rr'):
+                    read_pseudo2d(pdata)
+
+
 def check_reader_and_parameters():
     folder = Path(tempfile.mkdtemp(prefix='sbonest-bruker-'))
     for byte_order, dtype_code in ((0, 0), (1, 0), (0, 2)):
@@ -238,6 +250,7 @@ def check_sum_mode_edge_peak():
 if __name__ == '__main__':
     check_reader_and_parameters()
     check_invalid_parameters()
+    check_invalid_file_size()
     check_convert_and_reload()
     check_cli()
     check_fqlist_peaks_and_qa()
